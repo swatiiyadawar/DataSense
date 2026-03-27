@@ -358,6 +358,98 @@ async def get_graph_data(request: GraphRequest):
     return graph_data
 
 
+@app.post("/api/transform/remove_duplicates")
+async def remove_duplicates(request: dict):
+    file_id = request.get("file_id")
+    if not file_id or file_id not in GLOBAL_DFS:
+        raise HTTPException(status_code=404, detail="File not found.")
+
+    df = GLOBAL_DFS[file_id]
+    original_rows = len(df)
+    df.drop_duplicates(inplace=True)
+    new_rows = len(df)
+    GLOBAL_DFS[file_id] = df
+
+    # We need to return the full InsightData structure
+    # This is a simplified example; you'd want to regenerate or update
+    # the full analysis based on the cleaned data.
+    raw_sample = df.head(50).fillna("").to_dict(orient="records")
+    
+    # This is a placeholder for a function that would extract metadata from a dataframe
+    # In a real implementation, you would have a function like this in your DataParser
+    column_meta = {col: {"type": str(df[col].dtype)} for col in df.columns}
+
+
+    # For a real implementation, you might want to re-run parts of the analysis
+    # For now, we'll just update the data and return a success message
+    # in the summary.
+    
+    return {
+        "file_id": file_id,
+        "filename": f"cleaned_{file_id[:8]}",
+        "content_summary": f"Removed {original_rows - new_rows} duplicate rows.",
+        "original_data": raw_sample,
+        "column_meta": column_meta,
+        "insights": {
+            "summary": f"Data cleaned: Removed {original_rows - new_rows} duplicate rows. The dataset now has {new_rows} rows.",
+            "suggested_charts": [], # Could be regenerated
+        },
+        "chart_configs": [], # Could be regenerated
+        "status": "success"
+    }
+
+
+@app.post("/api/transform/remove_outliers")
+async def remove_outliers(request: dict):
+    file_id = request.get("file_id")
+    column = request.get("column")
+
+    if not file_id or file_id not in GLOBAL_DFS:
+        raise HTTPException(status_code=404, detail="File not found.")
+    if not column:
+        raise HTTPException(status_code=400, detail="Column not specified.")
+
+    df = GLOBAL_DFS[file_id]
+    if column not in df.columns:
+        raise HTTPException(status_code=400, detail=f"Column '{column}' not found.")
+
+    # IQR method for outlier removal
+    original_rows = len(df)
+    # Ensure column is numeric before applying quantile
+    if pd.api.types.is_numeric_dtype(df[column]):
+        Q1 = df[column].quantile(0.25)
+        Q3 = df[column].quantile(0.75)
+        IQR = Q3 - Q1
+        lower_bound = Q1 - 1.5 * IQR
+        upper_bound = Q3 + 1.5 * IQR
+
+        df_cleaned = df[(df[column] >= lower_bound) & (df[column] <= upper_bound)]
+        new_rows = len(df_cleaned)
+    else:
+        # If column is not numeric, do nothing
+        df_cleaned = df
+        new_rows = original_rows
+    
+    GLOBAL_DFS[file_id] = df_cleaned
+
+    raw_sample = df_cleaned.head(50).fillna("").to_dict(orient="records")
+    column_meta = {col: {"type": str(df_cleaned[col].dtype)} for col in df_cleaned.columns}
+
+    return {
+        "file_id": file_id,
+        "filename": f"cleaned_{file_id[:8]}",
+        "content_summary": f"Removed {original_rows - new_rows} outliers from '{column}'.",
+        "original_data": raw_sample,
+        "column_meta": column_meta,
+        "insights": {
+            "summary": f"Data cleaned: Removed {original_rows - new_rows} outliers from '{column}'. The dataset now has {new_rows} rows.",
+            "suggested_charts": [],
+        },
+        "chart_configs": [],
+        "status": "success"
+    }
+
+
 # ─────────────────────────────────────────────────────────────
 # Chart Editor — deterministic re-render (zero LLM calls)
 # ─────────────────────────────────────────────────────────────

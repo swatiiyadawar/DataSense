@@ -4,6 +4,7 @@ import Dashboard from './components/Dashboard';
 import Chat from './components/Chat';
 import Sidebar from './components/Sidebar';
 import type { ViewType } from './components/Sidebar';
+import DataTransformation from './components/DataTransformation';
 import { Download, MessageSquare, Moon, Sun } from 'lucide-react';
 
 export type ChartConfig = {
@@ -56,6 +57,10 @@ function App() {
     setInsightData(data);
     setChartRequest(null);
     setActiveView('dashboard');
+  };
+
+  const handleDataUpdate = (data: InsightData) => {
+    setInsightData(data);
   };
 
   const handleChartRequested = (chartType: string, newChartData?: ChartConfig | null) => {
@@ -144,6 +149,8 @@ function App() {
             <div style={{ maxWidth: 1400, margin: '0 auto', padding: '24px 32px' }}>
               <Dashboard data={insightData} externalChartRequest={chartRequest} />
             </div>
+          ) : activeView === 'transform' ? (
+            <DataTransformation data={insightData} onUpdate={handleDataUpdate} />
           ) : activeView === 'table' ? (
             <div style={{ maxWidth: 1400, margin: '0 auto', padding: '24px 32px' }}>
               <div className="mb-3" style={{ fontSize: 12, color: 'var(--text-muted)' }}>

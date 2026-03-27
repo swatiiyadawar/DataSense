@@ -174,14 +174,7 @@ export default function Chat({
           Data Assistant
         </span>
         <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 10,
-            color: "var(--text-muted)",
-            background: "var(--bg-overlay)",
-            padding: "3px 8px",
-            borderRadius: 6,
-          }}
+          className="font-mono text-[10px] text-white bg-[color:var(--bg-overlay)] px-2 py-0.5 rounded-md"
         >
           {filename}
         </span>

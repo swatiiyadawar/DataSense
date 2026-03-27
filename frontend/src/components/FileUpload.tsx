@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { UploadCloud, FileCheck, AlertCircle, Loader2 } from 'lucide-react';
+import { UploadCloud, FileCheck, AlertCircle, Loader2, X } from 'lucide-react';
 import axios from 'axios';
 import type { InsightData } from '../App';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface FileUploadProps {
     onSuccess: (data: InsightData) => void;
@@ -26,7 +27,7 @@ export default function FileUpload({ onSuccess }: FileUploadProps) {
         ];
         let i = 0;
         setLoadingText(texts[0]);
-        const interval = setInterval(() => { i = (i + 1) % texts.length; setLoadingText(texts[i]); }, 3000);
+        const interval = setInterval(() => { i = (i + 1) % texts.length; setLoadingText(texts[i]); }, 2500);
         return () => clearInterval(interval);
     }, [loading]);
 
@@ -42,6 +43,7 @@ export default function FileUpload({ onSuccess }: FileUploadProps) {
         if (e.target.files?.[0]) handleFile(e.target.files[0]);
     };
     const handleFile = (f: File) => { setFile(f); setError(null); };
+    const removeFile = () => { setFile(null); if(inputRef.current) inputRef.current.value = ""; };
 
     const handleUpload = async () => {
         if (!file) return;
@@ -54,91 +56,131 @@ export default function FileUpload({ onSuccess }: FileUploadProps) {
             onSuccess(res.data);
         } catch (err: any) {
             setError(err.response?.data?.detail || "Upload failed.");
+            setFile(null);
         } finally { setLoading(false); }
     };
 
     return (
-        <div className="flex-1 flex items-center justify-center" style={{ background: 'var(--bg-canvas)' }}>
-            <div className="w-full max-w-[560px] mx-auto px-4 flex flex-col items-center">
+        <div className="flex-1 flex items-center justify-center p-4" style={{ background: 'var(--bg-canvas)' }}>
+            <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="w-full max-w-2xl mx-auto flex flex-col items-center"
+            >
                 {/* Branding */}
-                <div className="mb-10 text-center">
-                    <div className="inline-flex items-center gap-2 mb-3">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                            <rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(6 12 12)"
+                <div className="mb-12 text-center">
+                    <div className="inline-flex items-center gap-3 mb-4">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" className="transform-gpu transition-transform hover:scale-110">
+                            <rect x="4" y="4" width="16" height="16" rx="4" transform="rotate(10 12 12)"
                                   fill="var(--accent)" opacity="0.8" />
-                            <rect x="6" y="6" width="12" height="12" rx="2" transform="rotate(6 12 12)"
+                            <rect x="6" y="6" width="12" height="12" rx="3" transform="rotate(10 12 12)"
                                   fill="var(--accent)" />
                         </svg>
-                        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, color: 'var(--text-primary)' }}>
+                        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 32, color: 'var(--text-primary)' }}>
                             DataSense
                         </span>
                     </div>
-                    <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Your data, instantly understood.</p>
+                    <p style={{ fontSize: 16, color: 'var(--text-secondary)' }}>Your data, instantly understood.</p>
                 </div>
 
                 {/* Dropzone */}
                 <div
-                    className="w-full cursor-pointer transition-all"
+                    className="w-full cursor-pointer transition-all duration-300 ease-in-out"
                     style={{
-                        border: `1.5px dashed ${dragActive ? 'var(--accent)' : 'var(--border-strong)'}`,
-                        borderRadius: 16, padding: '48px 32px',
+                        border: `2px dashed ${dragActive ? 'var(--accent)' : 'var(--border)'}`,
+                        borderRadius: 20,
                         background: dragActive ? 'var(--accent-dim)' : 'var(--bg-inset)',
                     }}
                     onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag}
-                    onDrop={handleDrop} onClick={() => inputRef.current?.click()}
+                    onDrop={handleDrop} onClick={() => !file && inputRef.current?.click()}
                 >
-                    <input ref={inputRef} type="file" className="hidden" accept=".csv,.xlsx,.xls,.json,.pdf" onChange={handleChange} />
-                    <div className="flex flex-col items-center gap-3">
+                    <input ref={inputRef} type="file" className="hidden" accept=".csv,.xlsx,.xls,.json,.pdf" onChange={handleChange} disabled={!!file}/>
+                    <AnimatePresence mode="wait">
                         {!file ? (
-                            <>
-                                <UploadCloud size={28} style={{ color: 'var(--text-muted)' }} />
-                                <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)' }}>
+                            <motion.div
+                                key="upload"
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.9 }}
+                                className="flex flex-col items-center justify-center gap-3 p-12"
+                            >
+                                <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)'}}>
+                                    <UploadCloud size={32} style={{ color: 'var(--accent-text)' }} />
+                                </div>
+                                <p style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-primary)', marginTop: 8 }}>
                                     Drop file here or click to browse
                                 </p>
-                                <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                                    CSV · XLSX · JSON · PDF · ≤ 50MB
+                                <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                                    Supports CSV, XLSX, JSON, PDF (max 50MB)
                                 </p>
-                            </>
+                            </motion.div>
                         ) : (
-                            <>
-                                <FileCheck size={28} style={{ color: 'var(--success)' }} />
-                                <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
-                                    {file.name}
-                                </p>
-                                <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                                    {(file.size / 1024 / 1024).toFixed(2)} MB
-                                </p>
-                            </>
+                            <motion.div
+                                key="file"
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.9 }}
+                                className="flex flex-col items-center justify-center gap-4 p-8"
+                            >
+                                <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: 'var(--success-dim)', border: '1px solid var(--success)'}}>
+                                    <FileCheck size={32} style={{ color: 'var(--success)' }} />
+                                </div>
+                                <div className="text-center">
+                                    <p style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+                                        {file.name}
+                                    </p>
+                                    <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                                        {(file.size / 1024 / 1024).toFixed(2)} MB
+                                    </p>
+                                </div>
+                                <button 
+                                    onClick={removeFile}
+                                    className="flex items-center justify-center gap-1.5 text-xs transition-colors"
+                                    style={{ color: 'var(--text-muted)', padding: '4px 8px', borderRadius: 6 }}
+                                >
+                                    <X size={12} /> Remove file
+                                </button>
+                            </motion.div>
                         )}
-                    </div>
+                    </AnimatePresence>
                 </div>
 
                 {/* Error */}
+                <AnimatePresence>
                 {error && (
-                    <div className="flex items-center gap-2 mt-4 px-4 py-3 rounded-lg w-full"
-                         style={{ background: 'var(--danger-dim)', color: 'var(--danger)', border: '1px solid rgba(248,113,113,0.2)', fontSize: 13 }}>
-                        <AlertCircle size={16} /> {error}
-                    </div>
+                    <motion.div 
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="flex items-center gap-3 mt-5 px-4 py-3 rounded-xl w-full text-sm"
+                        style={{ background: 'var(--danger-dim)', color: 'var(--danger)', border: '1px solid var(--danger)' }}
+                    >
+                        <AlertCircle size={20} /> {error}
+                    </motion.div>
                 )}
+                </AnimatePresence>
 
                 {/* Submit */}
-                <button
+                <motion.button
                     disabled={!file || loading} onClick={handleUpload}
-                    className="w-full mt-4 flex items-center justify-center gap-2 transition-all"
+                    className="w-full mt-5 flex items-center justify-center gap-2.5 transition-all duration-300"
                     style={{
-                        background: !file || loading ? 'var(--bg-elevated)' : 'var(--accent)',
-                        color: !file || loading ? 'var(--text-muted)' : 'white',
-                        borderRadius: 10, padding: '10px 28px', fontSize: 14, fontWeight: 500,
-                        cursor: !file || loading ? 'not-allowed' : 'pointer',
+                        background: 'var(--accent)',
+                        color: 'white',
+                        borderRadius: 12, padding: '14px 28px', fontSize: 16, fontWeight: 600,
+                        boxShadow: '0 4px 14px 0 rgba(129, 140, 248, 0.3)',
                     }}
+                    whileHover={{ scale: !file || loading ? 1 : 1.03 }}
+                    whileTap={{ scale: !file || loading ? 1 : 0.98 }}
                 >
                     {loading ? (
-                        <><Loader2 size={16} className="animate-spin" /><span>{loadingText}</span></>
+                        <><Loader2 size={20} className="animate-spin" /><span>{loadingText}</span></>
                     ) : (
                         'Generate Dashboard'
                     )}
-                </button>
-            </div>
+                </motion.button>
+            </motion.div>
         </div>
     );
 }

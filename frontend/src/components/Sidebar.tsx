@@ -1,6 +1,6 @@
-import { LayoutDashboard, Table, Columns3, Settings } from 'lucide-react';
+import { LayoutDashboard, Table, Columns3, Settings, Wand2 } from 'lucide-react';
 
-export type ViewType = 'dashboard' | 'table' | 'schema';
+export type ViewType = 'dashboard' | 'table' | 'schema' | 'transform';
 
 interface SidebarProps {
     activeView: ViewType;
@@ -10,6 +10,7 @@ interface SidebarProps {
 
 const navItems: { id: ViewType; icon: typeof LayoutDashboard; label: string }[] = [
     { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { id: 'transform', icon: Wand2,           label: 'Transform' },
     { id: 'table',     icon: Table,           label: 'Data Table' },
     { id: 'schema',    icon: Columns3,        label: 'Schema' },
 ];
@@ -23,7 +24,7 @@ export default function Sidebar({ activeView, onViewChange, hasData }: SidebarPr
                 {navItems.map(item => {
                     const Icon = item.icon;
                     const active = activeView === item.id;
-                    const disabled = !hasData && item.id !== 'dashboard';
+                    const disabled = !hasData;
                     return (
                         <button
                             key={item.id}
